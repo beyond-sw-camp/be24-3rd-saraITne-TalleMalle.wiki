@@ -62,10 +62,144 @@
 ## 6. 성능 개선 (Performance Improvement) 🚀
 서비스 런칭 전, nGrinder를 활용한 부하 테스트를 통해 데이터베이스 병목과 동시성 이슈를 사전에 차단했습니다.
 
-### 🔥 Case 1. N+1 문제 해결 (조회 성능 최적화)
-* **상황**: 메인 화면에서 모집글 목록(`list`) 조회 시, 각 모집글과 연관된 방장(`owner`) 및 참여자 데이터를 가져오기 위해 수십 개의 추가 쿼리가 발생하는 **N+1 문제** 발생.
-* **해결**: `RecruitRepository`에 `@Query("SELECT r FROM Recruit r JOIN FETCH r.owner")`를 적용하여 연관 데이터를 단일 쿼리로 최적화.
-* **결과**: 다중 사용자 접속 환경에서 평균 응답 시간 대폭 단축 및 TPS 향상.
+## 🔥 Case 1. N+1 문제 해결 (콜 목록 조회 최적화)
+
+### 상황
+드라이버 콜 목록 API(`/call/list`)에서 `CallDto.ListRes` 생성 시 `departureTime`을 채우기 위해 `call.getRecruit()`를 참조했습니다.  
+`Call -> Recruit`가 LAZY라서 목록 1회 조회 후 각 row마다 `recruit` 추가 조회가 발생하는 N+1 문제가 생겼습니다.
+
+<details>
+<summary><strong>개선 전</strong></summary>
+
+개선 전에는 콜 목록만 먼저 조회한 뒤, DTO 변환 과정에서 `recruit`를 다시 접근했습니다.  
+이때 건수만큼 추가 쿼리가 반복되어 `1 + N` 구조가 됩니다.
+
+```sql
+-- 1) 콜 목록 조회 (1)
+select
+    c1_0.id,
+    c1_0.driver_idx,
+    c1_0.end_lat,
+    c1_0.end_lng,
+    c1_0.end_location,
+    c1_0.estimated_distance,
+    c1_0.estimated_duration,
+    c1_0.estimated_fare,
+    c1_0.recruit_idx,
+    c1_0.start_lat,
+    c1_0.start_lng,
+    c1_0.start_location,
+    c1_0.status
+from
+    calls c1_0
+where
+    c1_0.status in (?, ?)
+order by
+    c1_0.id desc
+limit
+    ?
+```
+
+```sql
+-- 2) 각 row에서 recruit 접근 시 반복 조회 (N)
+select
+    r1_0.recruit_idx,
+    r1_0.created_at,
+    r1_0.current_capacity,
+    r1_0.departure_time,
+    r1_0.description,
+    r1_0.dest_lat,
+    r1_0.dest_lng,
+    r1_0.dest_point_name,
+    r1_0.max_capacity,
+    r1_0.owner_id,
+    r1_0.start_lat,
+    r1_0.start_lng,
+    r1_0.start_point_name,
+    r1_0.status
+from
+    recruits r1_0
+where
+    r1_0.recruit_idx=?
+```
+
+- 첫 쿼리로 `calls`를 가져온 뒤
+- `call.getRecruit().getDepartureTime()` 접근 때마다 두 번째 쿼리가 반복
+- 최종적으로 **1(목록) + N(recruit 반복 조회)**
+
+### 개선 전 테스트 설정
+![nGrinder 설정](https://github.com/user-attachments/assets/7c20f897-120e-4277-98f0-a2dd682e975d)
+- 총 Vuser: 1,000
+- 에이전트: 2
+- 프로세스/쓰레드: 10 / 50
+- 테스트 시간: 1분
+
+### 개선 전 부하 테스트 그래프
+![개선 전 그래프](https://github.com/user-attachments/assets/2d5ef0f5-115f-421b-bce3-7f3a9aa597cc)
+![개선 전 그래프2](https://github.com/user-attachments/assets/a5e0d850-3bc3-494b-b078-1b50f2000a29)
+
+</details>
+
+<details>
+<summary><strong>개선 후</strong></summary>
+
+목록 조회 단계에서 `Call`과 `Recruit`를 fetch join으로 함께 로드해 DTO 변환 시 추가 쿼리가 발생하지 않도록 변경했습니다.
+
+```sql
+select
+    c1_0.id,
+    c1_0.driver_idx,
+    c1_0.end_lat,
+    c1_0.end_lng,
+    c1_0.end_location,
+    c1_0.estimated_distance,
+    c1_0.estimated_duration,
+    c1_0.estimated_fare,
+    r1_0.recruit_idx,
+    r1_0.created_at,
+    r1_0.current_capacity,
+    r1_0.departure_time,
+    r1_0.description,
+    r1_0.dest_lat,
+    r1_0.dest_lng,
+    r1_0.dest_point_name,
+    r1_0.max_capacity,
+    r1_0.owner_id,
+    r1_0.start_lat,
+    r1_0.start_lng,
+    r1_0.start_point_name,
+    r1_0.status,
+    c1_0.start_lat,
+    c1_0.start_lng,
+    c1_0.start_location,
+    c1_0.status
+from
+    calls c1_0
+left join
+    recruits r1_0
+        on r1_0.recruit_idx=c1_0.recruit_idx
+where
+    c1_0.status in (?, ?)
+order by
+    c1_0.id desc
+limit
+    ?
+```
+
+- 목록 쿼리에서 필요한 연관 데이터까지 한 번에 조회
+- DTO 변환 시 `recruit` 접근해도 추가 SQL 미발생
+- N+1 제거로 응답 시간/처리량(TPS) 개선
+
+### 개선 후 테스트 설정
+![nGrinder 설정](https://github.com/user-attachments/assets/7c20f897-120e-4277-98f0-a2dd682e975d)
+
+### 개선 후 부하 테스트 그래프
+![개선 후 그래프](https://github.com/user-attachments/assets/7e1a9323-352a-4adf-b365-51f54e6291c5)
+![개선 후 그래프2](https://github.com/user-attachments/assets/49bf1c84-fa4c-428c-bbdb-d71206860b55)
+
+</details>
+
+
 
 ### 🔥 Case 2. 동시성 제어로 '오버부킹' 및 '데드락' 해결
 * **상황**: 정원이 1명 남은 방에 6명의 가상 사용자가 동시에 `join` API를 호출하는 테스트 진행.
