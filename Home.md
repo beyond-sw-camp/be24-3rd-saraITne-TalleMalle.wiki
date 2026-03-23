@@ -1,4 +1,4 @@
-# 🚖 TalleMalle (타래마래) 프로젝트 Wiki
+# 🚖 TalleMalle (탈래말래) 프로젝트 Wiki
 
 ## 1. 프로젝트 개요 (Project Overview)
 **TalleMalle**는 비슷한 목적지로 향하는 사용자들을 실시간으로 매칭하여 택시비 등 이동 비용을 절감할 수 있도록 돕는 **동승 매칭 및 실시간 채팅 플랫폼**입니다.
