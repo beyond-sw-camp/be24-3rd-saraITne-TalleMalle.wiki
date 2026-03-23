@@ -64,7 +64,7 @@
 ## 6. 성능 개선 (Performance Improvement) 🚀
 서비스 런칭 전, nGrinder를 활용한 부하 테스트를 통해 데이터베이스 병목과 동시성 이슈를 사전에 차단했습니다.
 
-## 🔥 Case 1. 콜 목록 조회(N+1 문제 해결)
+### 🔥 Case 1. 콜 목록 조회(N+1 문제 해결)
 
 ### 상황
 드라이버 콜 목록 API(`/call/list`)에서 `CallDto.ListRes` 생성 시 `departureTime`을 채우기 위해 `call.getRecruit()`를 참조했습니다.  
