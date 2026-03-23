@@ -10,11 +10,13 @@
 
 | 기술 스택 | 선정 이유 및 활용 방안 |
 | :--- | :--- |
-| **Java 17 / Spring Boot 3.x** | 최신 스프링 생태계 및 Java 17의 모던 문법(Record 등)을 활용해 안정적이고 간결한 백엔드 시스템 구축 |
-| **Spring Security & JWT** | 세션리스(Sessionless) 환경을 구축하여 서버 확장성을 높이고, 안전한 사용자 인증/인가 처리 |
-| **Spring Data JPA** | 객체 중심의 도메인 설계. 복잡한 연관관계 매핑 및 쿼리 작성을 최소화하여 비즈니스 로직에 집중 |
-| **MariaDB** | 오픈소스 기반의 안정적인 RDBMS로, 동시성 제어(Pessimistic Lock) 및 트랜잭션 관리에 최적화 |
-| **WebSocket & STOMP** | 매칭된 동승자 간의 지연 없는 실시간 채팅 및 알림(Event) 브로드캐스팅 구현 |
+| **Java 17 / Spring Boot 3.5.10** | Java 17 LTS와 Spring Boot 3.x 기반으로 안정적인 런타임을 확보하고, 최신 스프링 생태계 기능(Security, JPA, Actuator 등)을 일관되게 사용 |
+| **Spring Security + JWT + OAuth2 Client** | 서버 세션 의존도를 낮춘 인증 구조를 위해 JWT(ATOKEN) 기반 인증을 적용하고, 소셜 로그인은 OAuth2 Client로 연동 |
+| **Spring Data JPA (Hibernate)** | 도메인 중심 개발 및 트랜잭션 관리를 단순화하고, Fetch Join/락 쿼리 등으로 성능·정합성 제어 |
+| **MariaDB (mariadb-java-client 3.4.1)** | 관계형 데이터 일관성과 트랜잭션 처리가 중요한 모집/참여/호출 도메인에 적합하여 채택 |
+| **WebSocket + STOMP** | 모집 상태 변경, 호출/운행 이벤트, 알림 등을 클라이언트에 실시간 반영하기 위해 사용 |
+| **Web Push (web-push 5.1.1)** | 브라우저 비활성 상태에서도 중요한 매칭/운행 알림을 전달하기 위해 도입 |
+| **AWS S3 (spring-cloud-aws-starter-s3 3.4.2)** | 프로필/첨부 파일을 애플리케이션 서버와 분리 저장해 배포·확장 시 안정적으로 파일 제공 |
 
 ---
 
