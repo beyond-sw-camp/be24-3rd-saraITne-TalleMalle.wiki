@@ -1,35 +1,3 @@
-## 3. SW 아키텍처 (Software Architecture)
-본 프로젝트는 관심사 분리와 유지보수성을 위해 **Layered Architecture** 패턴을 적용했습니다.
-
-* **Controller**: 클라이언트 요청 처리 및 DTO 매핑
-* **Service**: `RecruitService` 등 핵심 비즈니스 로직 및 트랜잭션(`@Transactional`) 관리
-* **Repository**: 데이터베이스 접근 및 동시성 락(Lock), N+1 최적화 쿼리(Fetch Join) 수행
-* **Domain (Entity)**: `Recruit`, `Participation`, `User` 등 데이터베이스 테이블과 1:1 매핑되는 비즈니스 객체
-
----
-
-## 4. 코딩 컨벤션 (Coding Convention)
-
-### 📝 Naming Rules
-* **Class & Interface**: `PascalCase` (예: `RecruitService`)
-* **Method & Variable**: `camelCase` (예: `currentCapacity`)
-* **Constant (상수)**: `UPPER_SNAKE_CASE` (예: `MAX_CAPACITY`)
-
-### 🌿 Git Flow & Branch Strategy
-* `main`: 서비스 배포용 안정화 브랜치
-* `develop`: 다음 배포를 위한 개발 통합 브랜치
-* `feat/기능명`: 새로운 기능 개발 브랜치 (예: `feat/recruit-join`)
-* `test/테스트명`: 성능 및 단위 테스트 브랜치 (예: `test/ngrinder`)
-
-### 💬 Commit Message Convention
-* `feat`: 새로운 기능 추가
-* `fix`: 버그 수정
-* `refactor`: 기능 변화 없는 코드 구조 개선
-* `docs`: 문서 (README, Wiki) 작성 및 수정
-* `test`: 테스트 코드 작성 및 수정
-
----
-
 ## 5. 기능 테스트 (Functional Testing)
 서비스의 핵심인 '동승 매칭' 로직의 안정성을 보장하기 위해 꼼꼼한 테스트를 진행했습니다.
 
