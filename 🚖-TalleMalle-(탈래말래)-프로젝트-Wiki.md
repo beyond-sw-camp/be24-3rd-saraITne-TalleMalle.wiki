@@ -1,4 +1,3 @@
-# 🚖 TalleMalle (탈래말래) 프로젝트 Wiki
 ## 3. SW 아키텍처 (Software Architecture)
 본 프로젝트는 관심사 분리와 유지보수성을 위해 **Layered Architecture** 패턴을 적용했습니다.
 
